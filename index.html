@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign-in Triage Lab</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101323;color:#f4f3ff;font:16px/1.55 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:48px 22px}header{border-bottom:1px solid #363a55;padding-bottom:20px}h1{font-size:clamp(2rem,6vw,4rem);margin:0;letter-spacing:-.05em}h2{margin-top:0}p{color:#c2c6de}button,select{font:inherit;border-radius:8px;border:1px solid #555a7c;padding:8px 12px;background:#20253e;color:#fff}button{cursor:pointer}button[aria-pressed=true],#review{background:#86ead3;color:#102525;border-color:#86ead3}button:focus-visible,select:focus-visible{outline:3px solid #f7a9cc;outline-offset:3px}nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}section{background:#191d32;border:1px solid #363a55;border-radius:14px;padding:20px;margin-bottom:16px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:8px 12px;border-bottom:1px solid #363a55;white-space:nowrap}th{color:#86ead3}label{display:block;margin-bottom:6px}#feedback:empty{display:none}#feedback{padding:12px;border-left:3px solid #86ead3}small{color:#c2c6de}</style></head>
+<body><main><header><h1>Sign-in Triage Lab</h1><p>Review synthetic sign-in logs, choose a disposition, and compare your reasoning with an analyst’s review.</p></header><nav aria-label="Training cases" id="cases"></nav>
+<section aria-labelledby="caseTitle"><h2 id="caseTitle"></h2><p id="context"></p><div class="scroll" tabindex="0" role="region" aria-label="Sign-in event table"><table><thead><tr><th scope="col">Time UTC</th><th scope="col">Account</th><th scope="col">Source IP</th><th scope="col">Result</th><th scope="col">Device</th></tr></thead><tbody id="events"></tbody></table></div></section>
+<section aria-labelledby="decisionTitle"><h2 id="decisionTitle">Triage decision</h2><form id="decision"><label for="disposition">Disposition</label><select id="disposition" required><option value="">Choose an action</option><option value="escalate">Escalate for incident review</option><option value="investigate">Gather more evidence</option><option value="close">Close with supporting evidence</option></select> <button id="review">Check decision</button></form><p id="feedback" role="status"></p></section><small>Training data only. All IP addresses are reserved for documentation.</small></main>
+<script>
+const cases = [
+  {title:'Repeated failures, then a successful sign-in', label:'New device', context:'The account normally uses a managed laptop. A new sign-in appears shortly after multiple failures.', expected:'escalate', evidence:'Success from the same unfamiliar source after repeated failures warrants escalation. Check MFA and session activity, and confirm with the account owner through an established channel.', events:[['08:20','analyst-a','192.0.2.12','Success','Managed laptop'],['09:01','analyst-a','198.51.100.27','Failure × 8','Unknown'],['09:04','analyst-a','198.51.100.27','Success','Unknown']]},
+  {title:'Failures after a password reset', label:'Password reset', context:'The help desk confirmed a reset and the owner confirmed retrying from their usual device. MFA succeeded.', expected:'close', evidence:'The reset record, owner confirmation, usual device, and successful MFA explain the observed sequence. Record those facts when closing the alert.', events:[['10:12','analyst-b','192.0.2.22','Failure × 2','Managed laptop'],['10:16','analyst-b','192.0.2.22','Success + MFA','Managed laptop']]},
+  {title:'One sign-in from an unfamiliar source', label:'Unfamiliar source', context:'The event export has no device or MFA outcome for the new source. The employee sometimes works remotely.', expected:'investigate', evidence:'The unfamiliar source alone cannot establish misuse. Check MFA, device records, VPN logs, and the account owner’s activity before deciding.', events:[['12:21','analyst-c','192.0.2.33','Success','Managed laptop'],['13:38','analyst-c','203.0.113.9','Success','Unavailable']]}
+];
+const buttons = document.querySelector('#cases');
+const disposition = document.querySelector('#disposition');
+const feedback = document.querySelector('#feedback');
+let activeCase;
+function showCase(item, selectedButton) {
+  activeCase = item;
+  for (const button of buttons.children) button.setAttribute('aria-pressed', String(button === selectedButton));
+  document.querySelector('#caseTitle').textContent = item.title;
+  document.querySelector('#context').textContent = item.context;
+  const rows = item.events.map(values => {
+    const row = document.createElement('tr');
+    for (const value of values) row.insertCell().textContent = value;
+    return row;
+  });
+  document.querySelector('#events').replaceChildren(...rows);
+  disposition.value = '';
+  feedback.textContent = '';
+}
+for (const item of cases) {
+  const button = document.createElement('button');
+  button.textContent = item.label;
+  button.addEventListener('click', () => showCase(item, button));
+  buttons.append(button);
+}
+showCase(cases[0], buttons.firstElementChild);
+document.querySelector('#decision').addEventListener('submit', event => {
+  event.preventDefault();
+  const prefix = disposition.value === activeCase.expected ? 'Matches the analyst review. ' : 'Recheck your decision. ';
+  feedback.textContent = prefix + activeCase.evidence;
+});
+</script></body></html>
