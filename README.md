@@ -1,3 +1,5 @@
+[Open the live demo](https://snigdhadeb11.github.io/signin-triage-lab/)
+
 # Sign-in Triage Lab
 
 A small defensive security exercise for reviewing synthetic authentication alerts. Compare sign-in events with account context, choose a disposition, and get immediate feedback explaining an analyst’s decision.
